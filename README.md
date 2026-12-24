@@ -39,3 +39,7 @@ It runs `mmdc` (which starts your Chrome headless), reads the file you open, wri
 - mermaid-cli: `brew upgrade mermaid-cli`. The pane shows one line when a newer release is out.
 - Chrome: its own updates.
 - This mod: pull this repo and copy `mods/mermaid` again.
+
+## License
+
+[Apache-2.0](LICENSE)
