@@ -40,6 +40,14 @@ Herdr の mod は HTML や Web ビューを使えないので、図は `mmdc` �
 - 別のマシンの上のファイル（リモートの端末のリンク）は開かない。
 - macOS でしか試していない。画像の大きさを読むのに `sips` を使っている。
 
+## 安全と更新
+
+人からもらった Markdown も開けるように、絵にするときの Chrome は外へつながらない設定で動かしている。くわしくは [SECURITY.md](SECURITY.md)。
+
+- mermaid-cli：`brew upgrade mermaid-cli`。新しい版が出ると、パネルの上に1行出る（1日に1回、GitHub に最新の版を聞く）。
+- Chrome：ふだんの更新のまま。
+- この mod：`git -C ~/.config/herdr-app/mods/mermaid pull`
+
 ## 中身
 
 | ファイル | 役目 |
