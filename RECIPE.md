@@ -13,7 +13,7 @@ This file is the brief: enough to build Mermaid from an empty folder. The files 
 - A diagram that is still being drawn shows "Drawing…" in dim text. One that fails shows a box with a `blocked`-colored border: "This diagram could not be drawn", the renderer's message and the diagram's source.
 - When a newer mermaid-cli is out, one 12px line under the header on the `raised` color: "mermaid-cli 12.3.0 is out (you have 12.2.0): brew upgrade mermaid-cli".
 - With no file, one line of muted text saying how to open one.
-- Colors come from `theme()`: `surface` background, `foreground` text, `border`, `muted`, `dim`, `hover`. Diagrams use Mermaid's `dark` theme when `settings().dark`, otherwise `default`, on a transparent background.
+- Colors come from `theme()`: `surface` background, `foreground` text, `border`, `muted`, `dim`, `hover`. Diagrams use Mermaid's `dark` theme when the `surface` color is dark, otherwise `default`, on a transparent background.
 
 ## How it behaves
 
@@ -22,6 +22,7 @@ This file is the brief: enough to build Mermaid from an empty folder. The files 
 - The view watches the file's folder and reloads when the file changes. Diagrams whose source did not change are not drawn again.
 - **Reload** forgets what was drawn in this view and reads the file again.
 - A `.mmd` file is one diagram with no text around it.
+- Switching Herdr between light and dark draws the diagrams again in the matching Mermaid theme.
 - It shows nothing about agents and has no animation.
 
 ## Built from
@@ -48,6 +49,7 @@ This file is the brief: enough to build Mermaid from an empty folder. The files 
 - mermaid-cli from Homebrew ships no browser. Without the `executablePath` in `puppeteer.json`, `mmdc` fails with "Could not find chrome-headless-shell".
 - Don't drop the proxy flags. Without them a label such as `<img src="http://127.0.0.1:8765/x.png">` makes Chrome fetch that URL while drawing, even with `securityLevel: "strict"`.
 - Keep the cache outside `mods/`. Saving any file under `mods/<name>/` reloads the mod, so drawing into the mod's own folder restarts it on every diagram.
+- Decide light or dark from the luminance of `theme().surface`, and compare it on every render. `settings().dark` is one switch behind while the render that follows an appearance change runs, so a view that trusts it shows dark diagrams on a light pane.
 - `writeTextFile(path, text, null)` only creates. To change a config file, read it and pass the old text as `expected`.
 - A diagram is a PNG: its text can't be selected and it does not zoom. Diagrams over 50,000 characters are refused.
 - Local files only. A link clicked in a terminal on another machine is passed on, not opened.
@@ -60,6 +62,7 @@ This file is the brief: enough to build Mermaid from an empty folder. The files 
 - `herdr-app check mods/mermaid` passes.
 - Opening `example/release-plan.md` shows the heading, a flowchart, a table and a sequence diagram, in that order, as in `preview.png`.
 - Editing a diagram in that file and saving redraws it without pressing anything.
+- Switching the appearance to light, then back to dark, shows light diagrams, then dark ones.
 - A diagram with a syntax error shows the error box with the parser's message, and the rest of the document still renders.
 - With a local HTTP server listening, a diagram labelled `<img src="http://127.0.0.1:<port>/x.png">` draws without the server receiving a request.
 - Clicking a Markdown path with a Mermaid block in a terminal opens the pane to its right; a Markdown path without one opens the way it did before.

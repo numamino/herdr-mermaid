@@ -32,6 +32,15 @@ function newer(latest, mine) {
   return false;
 }
 
+// Whether the pane is dark, read from the color the diagrams sit on. A theme can be dark while
+// the appearance is light, and settings().dark is one switch behind while a render runs.
+function isDark() {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(theme().surface ?? "");
+  if (!m) return Boolean(settings().dark);
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+}
+
 function hash(text) {
   let a = 0x811c9dc5, b = 0x01000193;
   for (let i = 0; i < text.length; i++) {
@@ -92,6 +101,8 @@ export default class Mermaid extends View {
 
   load(cx) {
     const file = this.file;
+    const dark = isDark();
+    this.dark = dark;
     cx.spawn(async (cx) => {
       const text = await readTextFile(file).catch(() => null);
       if (file !== this.file) return;
@@ -104,7 +115,6 @@ export default class Mermaid extends View {
       this.note = null;
       this.parts = split(file, text);
       cx.notify();
-      const dark = Boolean(settings().dark);
       for (const part of this.parts) {
         if (part.kind !== "diagram") continue;
         part.key = hash((dark ? "d" : "l") + part.code);
@@ -202,8 +212,10 @@ export default class Mermaid extends View {
     return div().py(6).child(image(pic.path).w(Math.round(pic.width * k)).h(Math.round(pic.height * k)).flex_none());
   }
 
-  render(_cx) {
+  render(cx) {
     const t = theme();
+    // Light/dark switched while open: draw the diagrams again in the matching Mermaid theme.
+    if (this.file && !checking() && this.dark !== undefined && this.dark !== isDark()) this.load(cx);
     const name = this.file ? this.file.slice(this.file.lastIndexOf("/") + 1) : "Mermaid";
     const count = this.parts.filter((p) => p.kind === "diagram").length;
     return v_flex().id("mm-root").size_full().bg(t.surface).text_color(t.foreground)
