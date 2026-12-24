@@ -1,5 +1,5 @@
-// Markdown の中の Mermaid の図を、絵にして見せる。
-// 絵にするのは mermaid-cli（mmdc）。入っている Chrome を使って PNG にし、その画像を並べる。
+// Shows Markdown with its Mermaid diagrams drawn as pictures.
+// mermaid-cli (mmdc) draws each diagram to a PNG with the Chrome already installed; the view lays the images out.
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex, TextView } from "gpui-base";
 import { exec, appHome, readTextFile, writeTextFile, watchFolder, pickFiles, theme, settings, props, checking } from "herdr";
@@ -14,12 +14,13 @@ const MMDC = ["/opt/homebrew/bin/mmdc", "/usr/local/bin/mmdc"];
 const LAST = "mermaid.last";
 const CHECKED = "mermaid.checked";
 const MAX_CODE = 50000;
-// 絵にするときの Chrome は、外へ一切つながせない。図の中の <img> などが外や手元のサーバーへ取りに行くのを止める。
+// The Chrome that draws a diagram gets no network at all, loopback included: an <img> inside a
+// diagram must not be able to fetch anything.
 const CHROME_ARGS = ["--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
   "--disable-extensions", "--disable-background-networking", "--no-first-run"];
 const MERMAID_CONFIG = { securityLevel: "strict", maxTextSize: MAX_CODE, maxEdges: 500 };
 
-// 設定のファイルを、中身が違うときだけ書き直す。
+// Writes a config file only when its content differs.
 async function put(path, text) {
   const old = await readTextFile(path).catch(() => null);
   if (old !== text) await writeTextFile(path, text, old);
@@ -40,7 +41,7 @@ function hash(text) {
   return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
 
-// 文書を、ふつうの文と Mermaid の図に分ける。
+// Splits a document into plain Markdown and Mermaid diagrams.
 function split(path, text) {
   if (/\.mmd$/i.test(path)) return [{ kind: "diagram", code: text }];
   const parts = [];
@@ -59,13 +60,13 @@ export default class Mermaid extends View {
   init(_props, cx) {
     this.file = props()?.file ?? localStorage.getItem(LAST) ?? null;
     this.parts = [];
-    this.pics = {};      // 図のハッシュ → { path, width, height } か { error }
+    this.pics = {};      // diagram hash → { path, width, height } or { error }
     this.note = null;
     this.size = { width: 600, height: 400 };
     this.watch = null;
     this.round = 0;
     this.mmdc = null;
-    this.update = null;  // 新しい mermaid-cli が出ているときの知らせ
+    this.update = null;  // one line when a newer mermaid-cli is out
     if (checking()) return;
     this.checkUpdate(cx);
     if (this.file) this.open(this.file, cx);
@@ -96,7 +97,7 @@ export default class Mermaid extends View {
       if (file !== this.file) return;
       if (text == null) {
         this.parts = [];
-        this.note = "読めませんでした: " + file;
+        this.note = "Could not read " + file;
         cx.notify();
         return;
       }
@@ -121,7 +122,7 @@ export default class Mermaid extends View {
     return (this.mmdc = "mmdc");
   }
 
-  // 1日に1回だけ、mermaid-cli の新しい版が出ていないかを見る。送るものは何もない。失敗しても黙って続ける。
+  // Once a day, asks GitHub for the latest mermaid-cli release. Sends nothing; stays quiet on failure.
   checkUpdate(cx) {
     cx.spawn(async (cx) => {
       try {
@@ -137,24 +138,24 @@ export default class Mermaid extends View {
         }
         const mine = (await exec(await this.tool(), ["--version"], { timeout: 20000 })).stdout.trim();
         if (/^\d+\.\d+\.\d+$/.test(mine) && newer(latest, mine)) {
-          this.update = `mermaid-cli ${mine} → ${latest} が出ています。brew upgrade mermaid-cli`;
+          this.update = `mermaid-cli ${latest} is out (you have ${mine}): brew upgrade mermaid-cli`;
           cx.notify();
         }
-      } catch (_e) { /* つながらないときは何もしない */ }
+      } catch (_e) { /* offline: nothing to say */ }
     });
   }
 
-  // 図を1つ PNG にする。同じ図は1回しか描かない。
+  // Draws one diagram to a PNG. The same diagram is drawn once.
   async draw(key, code, dark) {
     const dir = `${appHome()}/${CACHE}`;
     const png = `${dir}/${key}.png`;
-    if (code.length > MAX_CODE) return { error: `図が大きすぎます（${code.length} 文字。上限 ${MAX_CODE}）` };
+    if (code.length > MAX_CODE) return { error: `Diagram too large: ${code.length} characters, limit ${MAX_CODE}` };
     try {
       if ((await exec("test", ["-f", png])).code !== 0) {
         await exec("mkdir", ["-p", dir]);
         let chrome = null;
         for (const c of CHROMES) if ((await exec("test", ["-x", c])).code === 0) { chrome = c; break; }
-        if (!chrome) return { error: "Chrome が見つかりません。Google Chrome を入れてください。" };
+        if (!chrome) return { error: "No Chrome found. Install Google Chrome, Chromium or Microsoft Edge." };
         await put(`${dir}/puppeteer.json`, JSON.stringify({ executablePath: chrome, args: CHROME_ARGS }));
         await put(`${dir}/mermaid.json`, JSON.stringify(MERMAID_CONFIG));
         await writeTextFile(`${dir}/${key}.mmd`, code, null).catch(() => null);
@@ -162,21 +163,21 @@ export default class Mermaid extends View {
           "-s", "2", "-t", dark ? "dark" : "default", "-b", "transparent", "-q"], { timeout: 60000 });
         if (r.code !== 0 || (await exec("test", ["-f", png])).code !== 0) {
           const why = (r.stderr || r.stdout || "").split("\n").filter((l) => l.trim() && !/^\s+at /.test(l)).slice(0, 6).join("\n");
-          return { error: why || "mmdc が絵にできませんでした（mermaid-cli は入っていますか）" };
+          return { error: why || "mmdc could not draw this. Is mermaid-cli installed?" };
         }
       }
       const s = await exec("sips", ["-g", "pixelWidth", "-g", "pixelHeight", png]);
       const w = Number(/pixelWidth: (\d+)/.exec(s.stdout)?.[1] ?? 0), h = Number(/pixelHeight: (\d+)/.exec(s.stdout)?.[1] ?? 0);
-      if (!w || !h) return { error: "画像の大きさを読めませんでした" };
+      if (!w || !h) return { error: "Could not read the image size" };
       return { path: `${CACHE}/${key}.png`, width: w / 2, height: h / 2 };
     } catch (e) {
-      return { error: "絵にできませんでした: " + (e?.message ?? e) + "\n`brew install mermaid-cli` で mmdc を入れてください。" };
+      return { error: "Could not draw: " + (e?.message ?? e) + "\nInstall mmdc with `brew install mermaid-cli`." };
     }
   }
 
   pick(cx) {
     cx.spawn(async (cx) => {
-      const files = await pickFiles({ prompt: "Mermaid の入った Markdown か .mmd を選ぶ" }).catch(() => null);
+      const files = await pickFiles({ prompt: "Choose a Markdown or .mmd file" }).catch(() => null);
       if (files?.[0]) { this.open(files[0], cx); cx.notify(); }
     });
   }
@@ -189,10 +190,10 @@ export default class Mermaid extends View {
   part(t, p, i) {
     if (p.kind === "text") return div().w_full().text_size(13).text_color(t.foreground).child(TextView.markdown(`mm-text-${i}`, p.text).raw_html(false).selectable(true));
     const pic = this.pics[p.key];
-    if (!pic) return div().py(12).text_size(12).text_color(t.dim).child("図を描いています…");
+    if (!pic) return div().py(12).text_size(12).text_color(t.dim).child("Drawing…");
     if (pic.error) {
       return v_flex().w_full().gap(6).p(10).rounded(6).border(1).border_color(t.blocked)
-        .child(div().text_size(12).text_color(t.blocked).child("この図は描けませんでした"))
+        .child(div().text_size(12).text_color(t.blocked).child("This diagram could not be drawn"))
         .child(div().text_size(12).text_color(t.muted).child(TextView.markdown(`mm-err-${i}`, "```\n" + pic.error + "\n```").selectable(true)))
         .child(div().text_size(12).text_color(t.dim).child(TextView.markdown(`mm-src-${i}`, "```\n" + p.code + "\n```").selectable(true)));
     }
@@ -209,12 +210,12 @@ export default class Mermaid extends View {
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .child(h_flex().flex_none().items_center().gap(8).px(12).py(8).border_b(1).border_color(t.border)
         .child(div().flex_1().truncate().text_size(13).font_semibold().child(name))
-        .when(Boolean(this.file), (el) => el.child(div().text_size(12).text_color(t.dim).child(`図 ${count}`)))
-        .when(Boolean(this.file), (el) => el.child(this.button(t, "mm-reload", "読み直す", (cx) => { this.pics = {}; this.load(cx); })))
-        .child(this.button(t, "mm-open", "開く", (cx) => this.pick(cx))))
+        .when(Boolean(this.file), (el) => el.child(div().text_size(12).text_color(t.dim).child(count === 1 ? "1 diagram" : `${count} diagrams`)))
+        .when(Boolean(this.file), (el) => el.child(this.button(t, "mm-reload", "Reload", (cx) => { this.pics = {}; this.load(cx); })))
+        .child(this.button(t, "mm-open", "Open", (cx) => this.pick(cx))))
       .when(Boolean(this.update), (el) => el.child(div().flex_none().px(12).py(5).text_size(12).text_color(t.muted).bg(t.raised).child(this.update ?? "")))
       .child(v_flex().id("mm-body").flex_1().min_h(0).overflow_y_scrollbar().px(16).py(12).gap(4)
-        .when(!this.file, (el) => el.child(div().text_size(13).text_color(t.muted).child("「開く」から、Mermaid の図が入った Markdown か .mmd のファイルを選びます。端末に出たファイル名をクリックしても開けます。")))
+        .when(!this.file, (el) => el.child(div().text_size(13).text_color(t.muted).child("Open a Markdown or .mmd file with Mermaid diagrams, or click one in a terminal.")))
         .when(Boolean(this.note), (el) => el.child(div().text_size(13).text_color(t.blocked).child(this.note ?? "")))
         .children(this.parts.map((p, i) => this.part(t, p, i))));
   }

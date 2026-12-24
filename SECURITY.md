@@ -1,30 +1,29 @@
-# 安全について
+# Security
 
-## この mod がすること
+## What this mod does
 
-- 開いたファイルを読み、Mermaid の図を `mmdc`（mermaid-cli）に渡して PNG にする。`mmdc` は、入っている Chrome を画面なしで動かす。
-- 1日に1回、`api.github.com` に mermaid-cli の最新の版を聞く。送るものは何もない。新しい版が出ていれば、パネルの上に1行出す。
-- 書き込むのは `~/.config/herdr-app/mermaid-cache/` の中だけ。
+- Reads the file you open and hands each Mermaid block to `mmdc` (mermaid-cli), which draws it to a PNG by running the Chrome installed on your computer headless.
+- Once a day, asks `api.github.com` for the latest mermaid-cli release. It sends nothing. If a newer release is out, the pane shows one line.
+- Writes only inside `~/.config/herdr-app/mermaid-cache/`.
 
-## 守り
+## Defences
 
-人からもらった Markdown も開くので、図の中身は信用しない前提で作っている。
+The mod opens Markdown from other people, so diagram content is treated as untrusted.
 
-- 絵にするときの Chrome は、外へも手元のサーバーへもつながらない設定で動かす。図に `<img src="http://…">` を仕込んでも、取りに行かない。
-- Mermaid は `securityLevel: "strict"` で動かす。図の大きさと線の数に上限がある。1つの図に60秒かかったら打ち切る。
-- Markdown の中の HTML は、そのまま文字として出す。
-- プログラムは、シェルを通さず、引数を分けて動かす。ファイルの名前は図の中身のハッシュだけで作る。
-- リポジトリに依存のパッケージ、インストールのスクリプト、CI はない。入れるのは `git clone` だけ。
+- The Chrome that draws a diagram cannot reach the network or loopback. An `<img src="http://…">` inside a diagram is not fetched.
+- Mermaid runs with `securityLevel: "strict"`, with limits on diagram size and edge count. A draw is stopped after 60 seconds.
+- HTML inside the Markdown is shown as literal text.
+- Programs run without a shell, with separate arguments. File names are built from a hash of the diagram only.
+- The repo has no dependencies, no install script and no CI. Adding it is a file copy.
 
-## 新しい脆弱性への追いつき方
+## Keeping up with new vulnerabilities
 
-この mod が頼っているのは、mermaid-cli（中の Mermaid と Puppeteer）と Chrome の2つ。
+The mod relies on two things: mermaid-cli (with the Mermaid and Puppeteer inside it) and Chrome.
 
-- Chrome は、ふだん使っているものをそのまま使うので、Chrome 自身の更新で直る。
-- mermaid-cli は `brew upgrade mermaid-cli` で上げる。新しい版が出るとパネルに知らせが出る。
-- Mermaid の脆弱性の知らせは https://github.com/mermaid-js/mermaid/security/advisories と https://github.com/mermaid-js/mermaid-cli/security/advisories に出る。
-- mod 自身は `git pull` で上げる。
+- Chrome is the one you already use, so its own updates apply.
+- mermaid-cli: `brew upgrade mermaid-cli`. The pane tells you when a newer release is out.
+- Advisories are published at https://github.com/mermaid-js/mermaid/security/advisories and https://github.com/mermaid-js/mermaid-cli/security/advisories.
 
-## 見つけたとき
+## Reporting
 
-このリポジトリの Security のタブにある「Report a vulnerability」から、非公開で知らせてほしい。
+Use **Report a vulnerability** on this repo's Security tab to report privately.

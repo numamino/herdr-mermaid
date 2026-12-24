@@ -1,4 +1,4 @@
-// 端末の中のファイル名をクリックしたとき、Mermaid の図が入っていれば隣のペインで開く。
+// A clicked file path in a terminal opens beside it when the file has Mermaid diagrams.
 import { readTextFile, run } from "herdr";
 
 export async function handleLink(click) {

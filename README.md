@@ -1,59 +1,41 @@
 # herdr-mermaid
 
-Herdr の中で、Markdown に書いた Mermaid の図を絵にして見る mod。
+A [Herdr](https://herdr.dev) mod: a pane that shows a Markdown file with its Mermaid diagrams drawn as pictures.
 
-- Markdown を開くと、文と表はそのまま、```` ```mermaid ```` の所は絵になって並ぶ。`.mmd` のファイルも開ける。
-- ファイルを書き換えると、自動で描き直す。
-- 描けない図は、エラーの文と元の書き方を出す。
-- Herdr の明るい・暗いに合わせて、図の色も変わる。
+![Mermaid](preview.png)
 
-## 要るもの
+- Text and tables stay as they are; each ```` ```mermaid ```` block becomes an image. `.mmd` files work too.
+- Redraws when the file changes.
+- A diagram that fails shows the parser's message and its source.
+- Follows Herdr's light and dark appearance.
 
-- macOS の Herdr
-- [mermaid-cli](https://github.com/mermaid-js/mermaid-cli)（`mmdc`）
-- Google Chrome（Chromium か Microsoft Edge でもよい）。絵にするときに裏で動かす
+## Add it
 
-```
+Needs macOS, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) and Google Chrome (or Chromium, or Microsoft Edge).
+
+```sh
 brew install mermaid-cli
+git clone https://github.com/numamino/herdr-mermaid
+cp -R herdr-mermaid/mods/mermaid ~/.config/herdr-app/mods/
+herdr-app check ~/.config/herdr-app/mods/mermaid
 ```
 
-## 入れ方
+Or ask your agent in Herdr to add this repo. [RECIPE.md](RECIPE.md) is the brief it reads: what you see, how it behaves, what it is built from and what to watch out for.
 
-```
-git clone https://github.com/numamino/herdr-mermaid ~/.config/herdr-app/mods/mermaid
-```
+## Use it
 
-フォルダの名前は `mermaid` にする。Herdr は、置いた時点で読み込む。
+- Command palette → **Mermaid: view diagrams**, then **Open**.
+- Click a `.md` or `.mmd` path in a terminal. It opens to the right when the file has a Mermaid block; other files open the way they did before.
+- From a key or another mod: `pane.split {direction: "right", mod: "mermaid", props: {file: "<absolute path>"}}`.
 
-## 開き方
+Try it on [example/release-plan.md](example/release-plan.md).
 
-- コマンドパレットで「Mermaid: 図を見る」を選び、「開く」からファイルを選ぶ。
-- 端末に出た `.md`・`.mmd` のファイル名をクリックする。Mermaid の図が入っているファイルだけ、右のペインで開く。入っていないファイルは、今までどおりの開き方になる。
-- ほかの mod やキーから開くなら、`pane.split {direction: "right", mod: "mermaid", props: {file: "<絶対パス>"}}`。
+## What it touches
 
-## しくみ
+It runs `mmdc` (which starts your Chrome headless), reads the file you open, writes drawn images to `~/.config/herdr-app/mermaid-cache/`, and asks the GitHub API once a day whether a newer mermaid-cli is out. The Chrome that draws diagrams has no network access. See [SECURITY.md](SECURITY.md).
 
-Herdr の mod は HTML や Web ビューを使えないので、図は `mmdc` で PNG にしてから画像として並べている。
+## Keep it current
 
-- 描いた PNG は `~/.config/herdr-app/mermaid-cache/` にたまる。同じ図は1回しか描かない。消してよい。
-- 絵は PNG なので、図の中の文字は選べない。
-- 別のマシンの上のファイル（リモートの端末のリンク）は開かない。
-- macOS でしか試していない。画像の大きさを読むのに `sips` を使っている。
-
-## 安全と更新
-
-人からもらった Markdown も開けるように、絵にするときの Chrome は外へつながらない設定で動かしている。くわしくは [SECURITY.md](SECURITY.md)。
-
-- mermaid-cli：`brew upgrade mermaid-cli`。新しい版が出ると、パネルの上に1行出る（1日に1回、GitHub に最新の版を聞く）。
-- Chrome：ふだんの更新のまま。
-- この mod：`git -C ~/.config/herdr-app/mods/mermaid pull`
-
-## 中身
-
-| ファイル | 役目 |
-| --- | --- |
-| `main.js` | 文書を文と図に分け、図を PNG にして並べる |
-| `link.js` | 端末のリンクから開く |
-| `mod.json` | コマンドパレットの項目と、リンクの決まり |
-
-直したら `herdr-app check ~/.config/herdr-app/mods/mermaid` で確かめる。
+- mermaid-cli: `brew upgrade mermaid-cli`. The pane shows one line when a newer release is out.
+- Chrome: its own updates.
+- This mod: pull this repo and copy `mods/mermaid` again.

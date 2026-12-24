@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "palette": [
+    { "title": "Mermaid: view diagrams", "command": "tab.new", "args": { "mod": "mermaid", "name": "Mermaid" }, "words": "mermaid diagram markdown preview" }
+  ],
+  "link_handlers": [
+    { "kind": "file", "pattern": "(?i)\\.(md|markdown|mmd)$" }
+  ]
+}

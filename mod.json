@@ -1,9 +1,0 @@
-{
-  "place": "none",
-  "palette": [
-    { "title": "Mermaid: 図を見る", "command": "tab.new", "args": { "mod": "mermaid", "name": "Mermaid" }, "words": "mermaid diagram markdown 図" }
-  ],
-  "link_handlers": [
-    { "kind": "file", "pattern": "(?i)\\.(md|markdown|mmd)$" }
-  ]
-}
